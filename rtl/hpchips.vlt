@@ -1,4 +1,4 @@
 `verilator_config
-// hpchips lint waivers, each with its reason. No apostrophes in this file:
-// Verilator tokenises it before it strips comments.
+// hpchips lint waivers, each with its reason. No apostrophes in this
+// file: the tool tokenises it before it strips comments.
 // SPDX-License-Identifier: GPL-2.0-or-later
