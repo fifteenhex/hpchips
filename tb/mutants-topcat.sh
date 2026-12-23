@@ -41,7 +41,7 @@ s = s.replace("if (ie && ir && lvl != 3\x27d0) irq[lvl] = 1\x27b1;", "if (ie && 
 
 # ---- the frame buffer ----
 mutate "pixel from D1" $F '
-s = s.replace("fb[pa] <= rule(prr[3:0], second ? din[0] : din[8], fb[pa]);", "fb[pa] <= rule(prr[3:0], second ? din[1] : din[9], fb[pa]);")'
+s = s.replace("fb[pa] <= rule(prr[3:0], second ? din[0] : din[8], p_old);", "fb[pa] <= rule(prr[3:0], second ? din[1] : din[9], p_old);")'
 mutate "even byte is the right pixel" $F '
 s = s.replace("pa <= uds ? cpu_pa0 : cpu_pa0 + 1\x27b1;", "pa <= uds ? cpu_pa0 + 1\x27b1 : cpu_pa0;")'
 mutate "unused planes read 1" $F '

@@ -40,8 +40,8 @@ static uint8_t acc(int a1, bool rd, uint8_t d = 0) {
 }
 static uint8_t st() { return acc(1, true); }
 static uint8_t data() { return acc(0, true); }
-static void cmd(uint8_t c) { while (st() & 2) ; acc(1, false, c); }
-static void wdata(uint8_t d) { while (st() & 2) ; acc(0, false, d); }
+static void cmd(uint8_t c) { for (int g = 0; g < 1000 && (st() & 2); g++) ; acc(1, false, c); }
+static void wdata(uint8_t d) { for (int g = 0; g < 1000 && (st() & 2); g++) ; acc(0, false, d); }
 static int wait_ready(int lim = 200) { for (int i = 0; i < lim; i++) if (st() & 1) return 1; return 0; }
 
 int main(int argc, char **argv) {
@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
     wait_ready();
     ck("READKBDSADR: a keyboard at address 1", data(), 0x01);
     cmd(0x11);
-    wait_ready();
+    ck("0x11 answers", wait_ready(), 1);
     ck("0x11: the configuration byte", data(), 0x00);
     cmd(0xEB); wdata(0x97);
     cmd(0xFB);
@@ -168,7 +168,9 @@ int main(int argc, char **argv) {
     ck("reset: interrupts off", t->irq1, 0);
     ck("... the queue empty", st() & 1, 0);
     for (int i = 0; i < 60; i++) clk();
-    ck("... and the self-test again", data(), 0x8E);
+    ck("... the self-test report waits", st() & 1, 1);
+    ck("... without an interrupt (INTON forgotten)", t->irq1, 0);
+    ck("... and is the self-test again", data(), 0x8E);
 
     printf("tb_hphil: %d checks, %d failed\n", checks, fails);
     delete t;

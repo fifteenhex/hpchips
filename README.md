@@ -16,10 +16,22 @@ from unverified facts (modelled behaviour no document confirms).
 
 ## State
 
-| Block | Function | Core | Pads | Pinout | Bridge | Doc |
-| ----- | -------- | ---- | ---- | ------ | ------ | --- |
+| Block        | Function                                                                       | Core | Pads | Pinout | Bridge | Doc                            |
+| ------------ | ------------------------------------------------------------------------------ | ---- | ---- | ------ | ------ | ------------------------------ |
+| `hp340_glue` | 340 CPU board: decode, bus error timer, LEDs, coprocessor/parity control, IPL  | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
+| `topcat`     | 98544-style display card: Topcat registers, frame buffer, window mover, ID ROM | yes  | no   | no     | no     | [doc/topcat.md](doc/topcat.md) |
+| `hphil`      | the keyboard controller's (8042's) host protocol, HIL keys, RTC digits         | yes  | --   | --     | no     | [doc/hphil.md](doc/hphil.md)   |
+| `hp340_dca`  | the built-in RS-232's DIO registers (98644: ID, interrupt control)             | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
+| `hp340_hpib` | the built-in HP-IB's registers (TMS9914A's surround, parallel poll, KBD NMI)   | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
 
-(none yet)
+Testbenches: glue 77 checks, topcat 82, hphil 52, dca 24, hpib 38;
+mutation suites: glue 30, topcat 38, hphil 26, dca 12, hpib 17 (see each
+doc for the counts caught). `tools/mkdisprom.py` makes the stand-in
+display ID/font ROM (`rtl/topcat/hp98544_disprom.hex`).
+
+The smol68k machine that uses them is smol68k `docs/hp340.md` (branch
+`intern-hp340-20261222`): the 340 boot ROM reaches "SEARCHING FOR A
+SYSTEM" on it in Verilator. No pin tables: no 340 schematic is on the VM.
 
 [doc/roadmap.md](doc/roadmap.md) says what comes next.
 
