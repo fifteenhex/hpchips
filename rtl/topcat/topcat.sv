@@ -157,8 +157,11 @@ module topcat #(
                     12'h046: if (hi) ren     <= din[15:8];
                     12'h048: if (hi) fben    <= din[15:8];
                     12'h04E: if (hi) begin mv_start <= 1'b1; mv_planes <= din[15:8]; end
-                    12'h075: if (hi) prr     <= din[15:8];
-                    12'h077: if (lds) wmrr   <= din[7:0];
+                    // the rules are per plane, and a write reaches the
+                    // planes wen enables (Linux hpfb_fillrect relies on
+                    // it; UNVERIFIED)
+                    12'h075: if (hi && wen[0])  prr  <= din[15:8];
+                    12'h077: if (lds && wen[0]) wmrr <= din[7:0];
                     12'h079: sx <= din;
                     12'h07B: sy <= din;
                     12'h07D: dx <= din;

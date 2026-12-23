@@ -24,8 +24,8 @@ from unverified facts (modelled behaviour no document confirms).
 | `hp340_dca`  | the built-in RS-232's DIO registers (98644: ID, interrupt control)             | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
 | `hp340_hpib` | the built-in HP-IB's registers (TMS9914A's surround, parallel poll, KBD NMI)   | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
 
-Testbenches: glue 77 checks, topcat 87, hphil 52, dca 24, hpib 38;
-mutation suites, every mutant caught: glue 30, topcat 40, hphil 25, dca
+Testbenches: glue 77 checks, topcat 91, hphil 52, dca 24, hpib 38;
+mutation suites, every mutant caught: glue 30, topcat 42, hphil 25, dca
 12, hpib 17. `tools/mkdisprom.py` makes the stand-in
 display ID/font ROM (`rtl/topcat/hp98544_disprom.hex`).
 

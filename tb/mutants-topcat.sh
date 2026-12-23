@@ -97,13 +97,19 @@ mutate "mover never reads its destination" $F '
 s = s.replace("as_s <= no_dst(wmrr[3:0]) ? M_PUT : M_DST;", "as_s <= M_PUT;")
 s = s.replace("rule(wmrr[3:0], p_src, no_dst(wmrr[3:0]) ? 1\x27b0 : p_old)", "rule(wmrr[3:0], p_src, 1\x27b0)")'
 mutate "wmrr on D15..8" $F '
-s = s.replace("12\x27h077: if (lds) wmrr   <= din[7:0];", "12\x27h077: if (hi) wmrr   <= din[15:8];")'
+s = s.replace("12\x27h077: if (lds && wen[0]) wmrr <= din[7:0];", "12\x27h077: if (hi && wen[0]) wmrr <= din[15:8];")'
 mutate "move end does not interrupt" $F '
 s = s.replace("                        busy <= \x270; as_s <= A_IDLE;\n                        if (mv_req[0]) mv_pend <= 1\x27b1;", "                        busy <= \x270; as_s <= A_IDLE;")'
 mutate "move request not cleared by its write" $F '
 s = s.replace("if (rwr && ro == 12\x27h026) mv_pend <= 1\x27b0;", "")'
 mutate "vblank does not interrupt" $F '
 s = s.replace("if (vb_start && vtr_req[0]) vt_pend <= 1\x27b1;", "if (1\x27b0) vt_pend <= 1\x27b1;")'
+
+# ---- the rule registers, per plane ----
+mutate "wmrr written whatever wen says" $F '
+s = s.replace("if (lds && wen[0]) wmrr <= din[7:0];", "if (lds) wmrr <= din[7:0];")'
+mutate "prr written whatever wen says" $F '
+s = s.replace("if (hi && wen[0])  prr  <= din[15:8];", "if (hi)  prr  <= din[15:8];")'
 
 # ---- reset ----
 mutate "nblank survives a reset" $F '

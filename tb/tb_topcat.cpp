@@ -258,6 +258,29 @@ int main(int argc, char **argv) {
     wreg(0x409C, 0);
     ck("a move on no plane does nothing", rd16(0x564044) >> 8, 0);
 
+    printf("the rule registers are per plane: wen picks (Linux hpfb_fillrect)\n");
+    // hpfb's fill: wen = colour, wmrr SET; wen = !colour, wmrr CLEAR;
+    // then a move of the rectangle onto itself. One plane, colour 1.
+    wreg(0x4088, 1);
+    for (int x = 0; x < 8; x += 2) wr16(fbaddr(200 + x, 30), 0);
+    cyc(0x5640EE, false, false, true, 0xF);
+    wreg(0x4088, 0);
+    cyc(0x5640EE, false, false, true, 0x0);
+    ck("a wmrr written with wen 0 is not stored", rd16(0x5640EE) & 0xff, 0xF);
+    wr16(0x5640F2, 200); wr16(0x5640F6, 30); wr16(0x5640FA, 200); wr16(0x5640FE, 30);
+    wr16(0x564102, 8); wr16(0x564106, 1);
+    wreg(0x409C, 1); wait_idle();
+    ok = 1;
+    for (int x = 0; x < 8; x++) ok &= pix(200 + x, 30) == 1;
+    ck("... so the fill sets its pixels", ok, 1);
+    wreg(0x4088, 0);
+    wreg(0x40EA, 0);
+    wreg(0x4088, 1);
+    ck("a prr written with wen 0 is not stored", rd16(0x5640EA) >> 8, 3);
+    wr8(fbaddr(210, 30), 0xFF);
+    ck("... and a write still copies", pix(210, 30), 1);
+    cyc(0x5640EE, false, false, true, 3);
+
     printf("interrupts\n");
     wr8(0x560003, 0x80 | (3 << 3));
     wreg(0x404C, 1);                    // move_request

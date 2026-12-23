@@ -113,10 +113,13 @@ Every Topcat register offset and meaning, the replacement rule encoding,
 whether CPU writes go through `prr`, the window mover's direction rule and
 its speed, the raster timing, the reset values (everything 0, both rules
 copy), the interrupt register's bit positions (D7 IE, D6 request, D5..3
-level: MAME's reading), what 0x566000-0x56FFFF reads on a mono card (0).
+level: MAME's reading), what 0x566000-0x56FFFF reads on a mono card (0),
+and that the two rule registers are per plane, a write reaching only the
+planes `wen` enables (what Linux's hpfb_fillrect assumes: it writes `wmrr`
+twice, once for the colour's planes and once for the others).
 
 ## Tests
 
-`tb/tb_topcat.cpp`: 87 checks; `tb/mutants-topcat.sh`: 40 of 40 caught.
+`tb/tb_topcat.cpp`: 91 checks; `tb/mutants-topcat.sh`: 42 of 42 caught.
 
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
