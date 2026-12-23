@@ -190,20 +190,32 @@ module topcat #(
 
     // port B: on each pix_en the scanout reads the pixel the counters
     // name, and the outputs describe it until the next pix_en
-    logic fb [FBN];
+    //
+    // THE MEMORY IS WRITTEN AS A BLOCK RAM TEMPLATE: port A one address a
+    // clock (a_addr, below), written or read, its data a clock later in
+    // a_q; port B the raster's. An FPGA build makes it block RAM only so:
+    // a third, combinational read (dbg_pixel, the testbench's) or two read
+    // addresses on one port and synthesis builds it from LUTs, and a
+    // million bits of LUT RAM is more than the part has.
+    (* ram_style = "block" *) logic fb [FBN];
     logic b_q;
     wire [AW-1:0] b_addr = AW'(v) * AW'(FBW) + AW'(h);
     always_ff @(posedge clk)
+        if (pix_en) b_q <= fb[b_addr];
+    always_ff @(posedge clk)
         if (rst) begin
-            b_q <= 1'b0; de <= 1'b0; hsync <= 1'b0; vsync <= 1'b0;
+            de <= 1'b0; hsync <= 1'b0; vsync <= 1'b0;
         end else if (pix_en) begin
-            b_q   <= fb[b_addr];
             de    <= h < ($bits(h))'(HACT) && v < ($bits(v))'(VACT);
             hsync <= h >= ($bits(h))'(HSYNC_AT) && h < ($bits(h))'(HSYNC_AT + HSYNC_W);
             vsync <= v >= ($bits(v))'(VSYNC_AT) && v < ($bits(v))'(VSYNC_AT + VSYNC_W);
         end
     assign pixel = de && b_q && nblank[0];
+`ifdef SYNTHESIS
+    assign dbg_pixel = 1'b0;
+`else
     assign dbg_pixel = fb[AW'(dbg_addr)];
+`endif
 
     // ---- port A: the CPU and the window mover -----------------------------
     //
@@ -213,7 +225,11 @@ module topcat #(
     ast_e as_s;
     logic [AW-1:0] pa;               // the pixel in hand
     logic          second;           // the odd byte of a word access
-    logic          p_old, p_src;
+    logic          p_src;           // the mover's source pixel, held
+    logic          rd_pend, rd_second;  // a CPU read's pixel is in a_q
+    // port A: one address a clock; read-first, the old pixel in a_q
+    logic [AW-1:0] a_addr;
+    logic          a_we, a_wd, a_q;
     logic [7:0]    rbuf_hi, rbuf_lo;
 
     function automatic logic rule(input logic [3:0] r, input logic s, input logic d);
@@ -245,12 +261,18 @@ module topcat #(
     always_ff @(posedge clk) begin
         if (rst) begin
             as_s <= A_IDLE; busy <= '0; mv_pend <= 1'b0; vt_pend <= 1'b0;
-            second <= 1'b0;
+            second <= 1'b0; rd_pend <= 1'b0; rd_second <= 1'b0;
             mx <= '0; my <= '0; mrev <= 1'b0;
         end else begin
             if (vb_start && vtr_req[0]) vt_pend <= 1'b1;
             else if (rwr && ro == 12'h024) vt_pend <= 1'b0;
             if (rwr && ro == 12'h026) mv_pend <= 1'b0;
+            // a CPU read's pixel, a clock after its A_RD
+            if (rd_pend) begin
+                if (!rd_second) rbuf_hi <= {7'd0, a_q && ren[0]};
+                else            rbuf_lo <= {7'd0, a_q && ren[0]};
+                rd_pend <= 1'b0;
+            end
             unique case (as_s)
                 A_IDLE:
                     if (mv_start && ww != 0 && wh != 0) begin
@@ -268,28 +290,25 @@ module topcat #(
                         as_s <= rw ? A_RD : (no_dst(prr[3:0]) ? A_WR : A_RD);
                     end
                 A_RD: begin
-                    // a read, or a write's destination
-                    p_old <= fb[pa];
+                    // a read, or a write's destination: the pixel is in
+                    // a_q from the next clock
                     if (rw) begin
-                        if (!second) rbuf_hi <= {7'd0, fb[pa] && ren[0]};
-                        else         rbuf_lo <= {7'd0, fb[pa] && ren[0]};
+                        rd_pend <= 1'b1; rd_second <= second;
                         if (!second && lds) begin second <= 1'b1; pa <= pa + 1'b1; end
                         else as_s <= A_DONE;
                     end else as_s <= A_WR;
                 end
                 A_WR: begin
-                    if (wen[0] && fben[0])
-                        fb[pa] <= rule(prr[3:0], second ? din[0] : din[8], p_old);
+                    // the write itself is port A's (a_we, below)
                     if (!second && lds) begin
                         second <= 1'b1; pa <= pa + 1'b1;
                         as_s <= no_dst(prr[3:0]) ? A_WR : A_RD;
                     end else as_s <= A_DONE;
                 end
                 A_DONE: as_s <= A_IDLE;
-                M_SRC: begin p_src <= fb[m_saddr]; as_s <= no_dst(wmrr[3:0]) ? M_PUT : M_DST; end
-                M_DST: begin p_old <= fb[m_daddr]; as_s <= M_PUT; end
+                M_SRC: as_s <= no_dst(wmrr[3:0]) ? M_PUT : M_DST;
+                M_DST: begin p_src <= a_q; as_s <= M_PUT; end
                 M_PUT: begin
-                    fb[m_daddr] <= rule(wmrr[3:0], p_src, no_dst(wmrr[3:0]) ? 1'b0 : p_old);
                     if (mx + 1'b1 != ww) begin mx <= mx + 1'b1; as_s <= M_SRC; end
                     else if (my + 1'b1 != wh) begin mx <= '0; my <= my + 1'b1; as_s <= M_SRC; end
                     else begin
@@ -302,6 +321,31 @@ module topcat #(
         end
     end
 
+    // ---- port A -----------------------------------------------------------
+    // A_WR's destination was read in the A_RD before it, and the mover's
+    // in M_DST (its source, read in M_SRC, held in p_src): both are a_q.
+    wire m_src_now = no_dst(wmrr[3:0]) ? a_q : p_src;
+    always_comb begin
+        a_addr = pa; a_we = 1'b0; a_wd = 1'b0;
+        unique case (as_s)
+            A_WR: begin
+                a_we = wen[0] && fben[0];
+                a_wd = rule(prr[3:0], second ? din[0] : din[8], a_q);
+            end
+            M_SRC: a_addr = m_saddr;
+            M_DST: a_addr = m_daddr;
+            M_PUT: begin
+                a_addr = m_daddr; a_we = 1'b1;
+                a_wd = rule(wmrr[3:0], m_src_now, no_dst(wmrr[3:0]) ? 1'b0 : a_q);
+            end
+            default: ;
+        endcase
+    end
+    always_ff @(posedge clk) begin
+        if (a_we) fb[a_addr] <= a_wd;
+        a_q <= fb[a_addr];
+    end
+
     // ---- the acknowledge and the read data ----------------------------------
     wire in_none = a[23:16] == 8'h56 && !in_lo && !in_rom && !in_tc;
     wire reg_ack = go_reg && (in_lo || in_rom || in_tc || in_none);
@@ -312,7 +356,9 @@ module topcat #(
     always_comb begin
         rq = 16'hFFFF;
         if (in_none) rq = 16'h0000;
-        if (in_fb) rq = {rbuf_hi, rbuf_lo};
+        // the last byte's pixel is still in a_q (rd_pend) during A_DONE
+        if (in_fb) rq = {(rd_pend && !rd_second) ? {7'd0, a_q && ren[0]} : rbuf_hi,
+                         (rd_pend &&  rd_second) ? {7'd0, a_q && ren[0]} : rbuf_lo};
         else if (in_lo) rq = a[1] ? {8'hFF, ie, vt_pend || mv_pend, lvl, 3'b000}
                                   : {8'hFF, rom[0]};
         else if (in_rom) rq = {8'hFF, rom_q};

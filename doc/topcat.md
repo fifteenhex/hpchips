@@ -120,6 +120,6 @@ twice, once for the colour's planes and once for the others).
 
 ## Tests
 
-`tb/tb_topcat.cpp`: 91 checks; `tb/mutants-topcat.sh`: 42 of 42 caught.
+`tb/tb_topcat.cpp`: 92 checks; `tb/mutants-topcat.sh`: 42 of 42 caught.
 
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->

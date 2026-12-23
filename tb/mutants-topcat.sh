@@ -45,18 +45,18 @@ s = s.replace("if (ie && ir && lvl != 3\x27d0) irq[lvl] = 1\x27b1;", "if (ie && 
 
 # ---- the frame buffer ----
 mutate "pixel from D1" $F '
-s = s.replace("fb[pa] <= rule(prr[3:0], second ? din[0] : din[8], p_old);", "fb[pa] <= rule(prr[3:0], second ? din[1] : din[9], p_old);")'
+s = s.replace("a_wd = rule(prr[3:0], second ? din[0] : din[8], a_q);", "a_wd = rule(prr[3:0], second ? din[1] : din[9], a_q);")'
 mutate "even byte is the right pixel" $F '
 s = s.replace("pa <= uds ? cpu_pa0 : cpu_pa0 + 1\x27b1;", "pa <= uds ? cpu_pa0 + 1\x27b1 : cpu_pa0;")'
 mutate "unused planes read 1" $F '
-s = s.replace("rbuf_hi <= {7\x27d0, fb[pa] && ren[0]};", "rbuf_hi <= {7\x27h7F, fb[pa] && ren[0]};")'
+s = s.replace("rbuf_hi <= {7\x27d0, a_q && ren[0]};", "rbuf_hi <= {7\x27h7F, a_q && ren[0]};")
+s = s.replace("(rd_pend && !rd_second) ? {7\x27d0, a_q && ren[0]}", "(rd_pend && !rd_second) ? {7\x27h7F, a_q && ren[0]}")'
 mutate "ren ignored" $F '
-s = s.replace("rbuf_lo <= {7\x27d0, fb[pa] && ren[0]};", "rbuf_lo <= {7\x27d0, fb[pa]};")
-s = s.replace("rbuf_hi <= {7\x27d0, fb[pa] && ren[0]};", "rbuf_hi <= {7\x27d0, fb[pa]};")'
+s = s.replace("{7\x27d0, a_q && ren[0]}", "{7\x27d0, a_q}")'
 mutate "wen ignored" $F '
-s = s.replace("if (wen[0] && fben[0])", "if (fben[0])")'
+s = s.replace("a_we = wen[0] && fben[0];", "a_we = fben[0];")'
 mutate "fben ignored" $F '
-s = s.replace("if (wen[0] && fben[0])", "if (wen[0])")'
+s = s.replace("a_we = wen[0] && fben[0];", "a_we = wen[0];")'
 mutate "word write takes one pixel" $F '
 s = s.replace("                    if (!second && lds) begin\n                        second <= 1\x27b1; pa <= pa + 1\x27b1;\n                        as_s <= no_dst(prr[3:0]) ? A_WR : A_RD;\n                    end else as_s <= A_DONE;", "                    as_s <= A_DONE;")'
 mutate "rule index not inverted" $F '
@@ -92,10 +92,10 @@ s = s.replace("mrev <= (dy > sy) || (dy == sy && dx > sx);", "mrev <= 1\x27b0;")
 mutate "mover always backwards" $F '
 s = s.replace("mrev <= (dy > sy) || (dy == sy && dx > sx);", "mrev <= 1\x27b1;")'
 mutate "mover rule from prr" $F '
-s = s.replace("fb[m_daddr] <= rule(wmrr[3:0],", "fb[m_daddr] <= rule(prr[3:0],")'
+s = s.replace("a_wd = rule(wmrr[3:0], m_src_now,", "a_wd = rule(prr[3:0], m_src_now,")'
 mutate "mover never reads its destination" $F '
 s = s.replace("as_s <= no_dst(wmrr[3:0]) ? M_PUT : M_DST;", "as_s <= M_PUT;")
-s = s.replace("rule(wmrr[3:0], p_src, no_dst(wmrr[3:0]) ? 1\x27b0 : p_old)", "rule(wmrr[3:0], p_src, 1\x27b0)")'
+s = s.replace("rule(wmrr[3:0], m_src_now, no_dst(wmrr[3:0]) ? 1\x27b0 : a_q)", "rule(wmrr[3:0], m_src_now, 1\x27b0)")'
 mutate "wmrr on D15..8" $F '
 s = s.replace("12\x27h077: if (lds && wen[0]) wmrr <= din[7:0];", "12\x27h077: if (hi && wen[0]) wmrr <= din[15:8];")'
 mutate "move end does not interrupt" $F '

@@ -131,6 +131,10 @@ int main(int argc, char **argv) {
     ck("RR_XOR: 0 ^ 1 = 1", pix(30, 1), 1);
     wr8(fbaddr(30, 1), 0x00);
     ck("RR_XOR: 1 ^ 0 = 1", pix(30, 1), 1);
+    rd8(fbaddr(40, 1));                 // another pixel (0) read in between
+    wr8(fbaddr(30, 1), 0x01);
+    ck("RR_XOR reads its own destination, not the last pixel read", pix(30, 1), 0);
+    wr8(fbaddr(30, 1), 0x01);
     wreg(0x40EA, 0);
     wr8(fbaddr(30, 1), 0x01);
     ck("RR_CLEAR", pix(30, 1), 0);
