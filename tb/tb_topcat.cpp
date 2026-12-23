@@ -75,7 +75,14 @@ int main(int argc, char **argv) {
     ck("ID ROM byte 0x10 at 0x560021", rd8(0x560021), rom(0x10));
     ck("Topcat space acknowledges (0x564000)", cyc(0x564000, true, true, true, 0) > 0, 1);
     ck("Topcat space acknowledges (0x565FFE)", cyc(0x565FFE, true, true, true, 0) > 0, 1);
-    ck("0x566000 is not acknowledged", cyc(0x566000, true, true, true, 0, nullptr, 20), 0);
+    ck("0x566000 is acknowledged too (2.2: the whole space)", cyc(0x566000, true, true, true, 0, &q, 20) > 0, 1);
+    ck("... and reads 0 (nothing drives it)", q, 0x0000);
+    ck("0x56FFFE is acknowledged", cyc(0x56FFFE, true, true, true, 0, nullptr, 20) > 0, 1);
+    ck("0x566002 (a colour card's colour map busy) reads 0", rd16(0x566002), 0x0000);
+    wr16(0x566010, 0x1234);
+    ck("0x566010 keeps nothing written there", rd16(0x566010), 0x0000);
+    wr16(0x564010, 0x1234);
+    ck("... where a Topcat register (0x564010) does", rd16(0x564010), 0x1234);
     ck("the frame buffer acknowledges", cyc(0x200000, true, true, true, 0) > 0, 1);
     ck("... to its last byte (0x2FFFFF)", cyc(0x2FFFFF, true, false, true, 0) > 0, 1);
 

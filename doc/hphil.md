@@ -53,6 +53,6 @@ reset in the machine, a busy bit of 16 clocks after each write).
 
 ## Tests
 
-`tb/tb_hphil.cpp`: 52 checks; `tb/mutants-hphil.sh`: 26 mutations.
+`tb/tb_hphil.cpp`: 52 checks; `tb/mutants-hphil.sh`: 25 of 25 caught.
 
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->

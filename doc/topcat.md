@@ -37,8 +37,10 @@ address (0x560000, frame buffer 0x200000).
 | 0x564000-0x565FFF | the Topcat (below)                  | the Topcat                     |
 | 0x200000-0x2FFFFF | a pixel per byte, plane 0 = D0 (D8) | the same, through the rules    |
 
-Even bytes in the ROM's space read 0xFF. 0x566000-0x56FFFF is not
-acknowledged (the PLA's terms past 0x565FFF are not given).
+Even bytes in the ROM's space read 0xFF. 0x566000-0x56FFFF (a colour
+card's colour map) is acknowledged, as the whole space is (2.2), and reads
+0: nothing drives the bus there (UNVERIFIED; Linux's hpfb polls 0x566002
+bit 2 on every Topcat and dies on a bus error there).
 
 ## The Topcat's registers (UNVERIFIED: NetBSD's offsets)
 
@@ -111,10 +113,10 @@ Every Topcat register offset and meaning, the replacement rule encoding,
 whether CPU writes go through `prr`, the window mover's direction rule and
 its speed, the raster timing, the reset values (everything 0, both rules
 copy), the interrupt register's bit positions (D7 IE, D6 request, D5..3
-level: MAME's reading).
+level: MAME's reading), what 0x566000-0x56FFFF reads on a mono card (0).
 
 ## Tests
 
-`tb/tb_topcat.cpp`: 82 checks; `tb/mutants-topcat.sh`: 38 mutations.
+`tb/tb_topcat.cpp`: 87 checks; `tb/mutants-topcat.sh`: 40 of 40 caught.
 
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->

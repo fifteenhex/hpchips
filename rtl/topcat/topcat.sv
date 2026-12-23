@@ -14,8 +14,10 @@
 // and acknowledges every access to its space, "whether or not valid data
 // is returned" (2.2); the planes a card does not have read zero (2.1.5).
 // Here `cs` is the glue's select for both windows and the card decodes
-// the rest; the 0x566000-0x56FFFF part of the select it does not
-// acknowledge (UNVERIFIED: the PLA's terms past 0x565FFF are not given).
+// the rest. 0x566000-0x56FFFF (a colour card's colour map, which this
+// card has not) is acknowledged and nothing drives the bus: it reads 0
+// here (UNVERIFIED; Linux's hpfb polls 0x566002 bit 2 on every card and
+// would wait for ever on a 1).
 //
 // THE TOPCAT'S REGISTERS are UNVERIFIED in every detail: the Topcat ERS
 // (A-1FH2-2001-7) is not on the VM. The offsets are the ones NetBSD
@@ -298,13 +300,15 @@ module topcat #(
     end
 
     // ---- the acknowledge and the read data ----------------------------------
-    wire reg_ack = go_reg && (in_lo || in_rom || in_tc);
+    wire in_none = a[23:16] == 8'h56 && !in_lo && !in_rom && !in_tc;
+    wire reg_ack = go_reg && (in_lo || in_rom || in_tc || in_none);
     assign done  = reg_ack || (as_s == A_DONE);
     assign dtack = done;
 
     logic [15:0] rq;
     always_comb begin
         rq = 16'hFFFF;
+        if (in_none) rq = 16'h0000;
         if (in_fb) rq = {rbuf_hi, rbuf_lo};
         else if (in_lo) rq = a[1] ? {8'hFF, ie, vt_pend || mv_pend, lvl, 3'b000}
                                   : {8'hFF, rom[0]};

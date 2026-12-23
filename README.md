@@ -24,14 +24,15 @@ from unverified facts (modelled behaviour no document confirms).
 | `hp340_dca`  | the built-in RS-232's DIO registers (98644: ID, interrupt control)             | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
 | `hp340_hpib` | the built-in HP-IB's registers (TMS9914A's surround, parallel poll, KBD NMI)   | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)   |
 
-Testbenches: glue 77 checks, topcat 82, hphil 52, dca 24, hpib 38;
-mutation suites: glue 30, topcat 38, hphil 26, dca 12, hpib 17 (see each
-doc for the counts caught). `tools/mkdisprom.py` makes the stand-in
+Testbenches: glue 77 checks, topcat 87, hphil 52, dca 24, hpib 38;
+mutation suites, every mutant caught: glue 30, topcat 40, hphil 25, dca
+12, hpib 17. `tools/mkdisprom.py` makes the stand-in
 display ID/font ROM (`rtl/topcat/hp98544_disprom.hex`).
 
 The smol68k machine that uses them is smol68k `docs/hp340.md` (branch
 `intern-hp340-20261222`): the 340 boot ROM reaches "SEARCHING FOR A
-SYSTEM" on it in Verilator. No pin tables: no 340 schematic is on the VM.
+SYSTEM" on it in Verilator, and mainline Linux 7.4 (hp300) boots to a
+shell. No pin tables: no 340 schematic is on the VM.
 
 [doc/roadmap.md](doc/roadmap.md) says what comes next.
 
