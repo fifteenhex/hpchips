@@ -54,7 +54,7 @@ bit 2 on every Topcat and dies on a bus error there).
 | 0x4088 | wen            | planes written                                              |
 | 0x408C | ren            | planes read                                                 |
 | 0x4090 | fben           | frame buffer write enable                                   |
-| 0x409C | wmove          | a write starts a move on the planes in D15..8               |
+| 0x409C | wmove          | a write starts a move on the planes in D15..8; a read is the busy planes, as 0x4044 does (HP-UX polls here) |
 | 0x40EA | prr            | the replacement rule of CPU writes                          |
 | 0x40EE | wmrr           | the window mover's rule (D7..0)                             |
 | 0x40F2 | source_x       | 16 bits; also source_y 0x40F6, dest_x 0x40FA, dest_y 0x40FE |

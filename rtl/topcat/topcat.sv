@@ -365,7 +365,7 @@ module topcat #(
         else if (in_tc) begin
             unique case (ro)
                 12'h020: rq = {7'd0, in_vb, 8'h00};
-                12'h022: rq = {busy, 8'h00};
+                12'h022, 12'h04E: rq = {busy, 8'h00};
                 12'h024: rq = {vtr_req, 8'h00};
                 12'h026: rq = {mv_req, 8'h00};
                 12'h040: rq = {nblank, 8'h00};

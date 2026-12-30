@@ -81,8 +81,10 @@ mutate "vblank reads 0" $F '
 s = s.replace("12\x27h020: rq = {7\x27d0, in_vb, 8\x27h00};", "12\x27h020: rq = 16\x27h0000;")'
 
 # ---- the window mover ----
+mutate "0x409C does not read the busy planes" $F '
+s = s.replace("12\x27h022, 12\x27h04E: rq = {busy, 8\x27h00};", "12\x27h022: rq = {busy, 8\x27h00};")'
 mutate "mover never busy" $F '
-s = s.replace("12\x27h022: rq = {busy, 8\x27h00};", "12\x27h022: rq = 16\x27h0000;")'
+s = s.replace("12\x27h022, 12\x27h04E: rq = {busy, 8\x27h00};", "12\x27h022, 12\x27h04E: rq = 16\x27h0000;")'
 mutate "mover one pixel short a line" $F '
 s = s.replace("if (mx + 1\x27b1 != ww) begin", "if (mx + 16\x27d2 < ww) begin")'
 mutate "mover one line short" $F '

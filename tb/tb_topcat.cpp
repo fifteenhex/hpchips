@@ -213,8 +213,14 @@ int main(int argc, char **argv) {
     ck("wmrr reads back on D7..0", rd16(0x5640EE) & 0xff, 3);
     wreg(0x409C, 1);
     ck("busy while it moves", rd16(0x564044) >> 8, 1);
+    // HP-UX 9 polls the move register (0x409C) for the mover; reading it
+    // shows the busy planes as 0x4044 does (UNVERIFIED: HP-UX only; with
+    // zeros there a frame buffer access is made while the mover holds
+    // the bus and the 5.6 us timer ends it)
+    ck("0x409C reads the busy planes while it moves", rd16(0x56409C) >> 8, 1);
     wait_idle();
     ck("busy clears", rd16(0x564044) >> 8, 0);
+    ck("0x409C reads 0 when it is done", rd16(0x56409C) >> 8, 0);
     int ok = 1;
     for (int y = 0; y < 2; y++) for (int x = 0; x < 4; x++)
         if (pix(40 + x, 12 + y) != pix(8 + x, 10 + y)) ok = 0;
