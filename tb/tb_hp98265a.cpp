@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
     setvbuf(stdout, nullptr, _IOLBF, 0);
     t = new Vhp98265a;
-    t->s_intr = 0; t->s_dout = 0x5A; t->scsi_db = 0x3C;
+    t->s_intr = 0; t->s_dout = 0x5A; t->scsi_db = 0x3C; t->s_dreq = 0; t->dmack = 0;
     t->rst = 1; idle(); t->rst = 0; idle();
 
     ck("ID 0x07 (HP98265, SCSI S 32)", acc(0x01, true).dout, 0x07);
@@ -87,6 +87,33 @@ int main(int argc, char **argv) {
     r = acc(0x1021, true);
     ck("the SPC repeats through the 64 KiB (+0x1021)", r.rd, 1);
     ck("+0x09 is no register", acc(0x09, true).dout, 0xFF);
+
+    // ---- DMA: DREQ out as DMAR0/1 by DE0/DE1, DMACK0/1 in as the SPC's DACK ----
+    acc(0x03, false, 0x00);
+    t->s_dreq = 1; t->dmack = 3; t->eval();
+    ck("DE bits clear: no DMAR", t->dmar, 0);
+    ck("... and no DACK for either channel's acknowledge", t->s_dack, 0);
+    acc(0x03, false, 0x01); t->eval();
+    ck("DE0: DMAR0 follows DREQ", t->dmar, 1);
+    t->s_dreq = 0; t->eval();
+    ck("... and drops with it", t->dmar, 0);
+    t->s_dreq = 1; t->dmack = 1; t->eval();
+    ck("DE0: DMACK0 is DACK", t->s_dack, 1);
+    t->dmack = 2; t->eval();
+    ck("DE0: DMACK1 is not", t->s_dack, 0);
+    t->dmack = 0; t->eval();
+    ck("no DMACK, no DACK", t->s_dack, 0);
+    acc(0x03, false, 0x02); t->eval();
+    ck("DE1: DMAR1 follows DREQ", t->dmar, 2);
+    t->dmack = 2; t->eval();
+    ck("DE1: DMACK1 is DACK", t->s_dack, 1);
+    t->dmack = 1; t->eval();
+    ck("DE1: DMACK0 is not", t->s_dack, 0);
+    acc(0x03, false, 0x03); t->eval();
+    ck("both enabled: both DMARs", t->dmar, 3);
+    acc(0x03, false, 0x0C); t->eval();
+    ck("DMA32 and DMAIN alone do not request", t->dmar, 0);
+    t->s_dreq = 0; t->dmack = 0; t->eval();
 
     printf("%d checks, %d failed\n", checks, fails);
     delete t;

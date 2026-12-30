@@ -16,6 +16,9 @@
 // "HP98265 (SCSI S 32)", 0x27 as S 16, 0x47 and 0x67 as the differential
 // versions (its strings at 0x... in doc/hp98265a.md).
 //
+// DMA: register 3 D1 and D0 (DE1, DE0) connect the SPC's DREQ to the
+// 98620's channel 1 or 0 and its acknowledge back to the SPC's DACK.
+//
 // UNVERIFIED (MAME, hp98265a.cpp): the ID 0x07 a real card answers, HCONF
 // 0x88 (termination power, parity, address 7), select code 14 and level 4
 // as the switches leave the factory, a WRAP read returning the SCSI data
@@ -52,7 +55,17 @@ module hp98265a #(
 
     // WRAP's drivers on the cable: REQ ACK BSY MSG C/D I/O (1 = asserted)
     output var logic [5:0]  wrap,
-    output var logic [3:0]  dma,            // DMA32 DMAIN DE1 DE0 (no DMA controller here)
+    output var logic [3:0]  dma,            // DMA32 DMAIN DE1 DE0
+
+    // the DMA lines to the 98620: the SPC's DREQ goes out as DMAR0 or DMAR1
+    // as register 3 enables (DE0, DE1), and the controller's DMACK0 or
+    // DMACK1 from an enabled channel is the SPC's DACK (UNVERIFIED, MAME:
+    // hp98265a.cpp update_dma and dmack_*_in). DMA32 and DMAIN are kept for
+    // the driver and steer nothing: the data moves a byte per DACK.
+    input  var logic        s_dreq,
+    output var logic        s_dack,
+    output var logic [1:0]  dmar,
+    input  var logic [1:0]  dmack,
 
     output var logic        irq             // at level LEVEL + 3
 );
@@ -91,6 +104,8 @@ module hp98265a #(
             default: dout = 8'hFF;
         endcase
     end
+    assign dmar   = {dma[1] && s_dreq, dma[0] && s_dreq};
+    assign s_dack = (dmack[1] && dma[1]) || (dmack[0] && dma[0]);
     assign irq = ie && s_intr;
     wire _unused = &{1'b0, a[15:6], din[6:4], wrap_q[5:4]};
 endmodule
