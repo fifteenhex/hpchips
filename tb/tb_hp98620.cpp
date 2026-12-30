@@ -152,6 +152,31 @@ int main(int argc, char **argv) {
     ck("a write is not", acc(0x100, false, 0).oe, 0);
     ck("reset: status 0", r16(0x10A), 0);
 
+    printf("the boot ROM's register test (BOOTROM Rev. C1, 0x12164): walking bits through the masks it uses\n");
+    {
+        // 0x1220c: for each bit of 0x8000 down: write ~bit & mask, read it back masked; write bit & mask, the same
+        struct { uint32_t reg; uint16_t mask; const char *w; } rt[] = {
+            {0x04,  0x008F, "channel 0 B count (+4), mask 0x8F"},
+            {0x0C,  0x00FF, "channel 1 B count (+0x0C), mask 0xFF"},
+            {0x100, 0xFFFF, "channel 0 address high"}, {0x102, 0xFFFF, "channel 0 address low"},
+            {0x104, 0xFFFF, "channel 0 count high"},   {0x106, 0xFFFF, "channel 0 count low"},
+            {0x108, 0x06FF, "channel 0 control, mask 0x06FF"},
+            {0x200, 0xFFFF, "channel 1 address high"}, {0x202, 0xFFFF, "channel 1 address low"},
+            {0x204, 0xFFFF, "channel 1 count high"},   {0x206, 0xFFFF, "channel 1 count low"},
+            {0x208, 0x06FF, "channel 1 control, mask 0x06FF"},
+        };
+        for (auto &e : rt) {
+            bool ok = true;
+            for (uint16_t b = 0x8000; b; b >>= 1) {
+                uint16_t d1 = b & e.mask, d2 = (uint16_t)~b & e.mask;
+                w16(e.reg, d2); ok &= (r16(e.reg) & e.mask) == d2;
+                w16(e.reg, d1); ok &= (r16(e.reg) & e.mask) == d1;
+            }
+            ck(e.w, ok, 1);
+        }
+        reset();
+    }
+
     printf("registers\n");
     w16(0x100, 0x1234); w16(0x102, 0x5678);
     ck("address high", r16(0x100), 0x1234);
@@ -343,16 +368,24 @@ int main(int argc, char **argv) {
     start_native(0, ERRBASE, 3, IE | LW | ipl(4));
     run(300);
     ck("ARMED clear", r16(0x10A) & 1, 0);
-    ck("BERR (bit 4) and HALT (bit 3)", r16(0x10A) & 0x18, 0x18);
+    ck("native status: error code 3 (bus error) in D3..2", (r16(0x10A) >> 2) & 3, 3);
+    ck("98620B status: BERR (D4), no HALT (D3)", r16(0x06) & 0x18, 0x10);
     ck("INT with IE", (r16(0x10A) >> 1) & 1, 1);
     start_native(0, 0x7400, 0, 0);
-    ck("arming again clears BERR and HALT", r16(0x10A) & 0x18, 0);
+    ck("arming again clears the error code", (r16(0x10A) >> 2) & 3, 0);
+    w16(0x18, 0x0010);
+    card[0] = Card(); card[0].want = 4; card[0].in = true;
+    start_native(0, ERRBASE, 3, IE | LW);
+    run(300);
+    ck("(a second bus error)", (r16(0x10A) >> 2) & 3, 3);
+    w16(0x18, 0x0010);
+    ck("a reset clears the error code", (r16(0x10A) >> 2) & 3, 0);
     reset();
     for (int i = 0; i < 8; i++) mem[0x7800 + i] = 1;
     card[0].want = 8; card[0].in = false;
     start_native(0, ERRBASE + 0x100, 7, OUT | IE);
     run(300);
-    ck("an error on a read ends it too", r16(0x10A) & 0x18, 0x18);
+    ck("an error on a read ends it too", (r16(0x10A) >> 2) & 3, 3);
     ck("... the card was given nothing", (int)card[0].got.size(), 0);
 
     printf("resetting a channel\n");
@@ -371,8 +404,8 @@ int main(int argc, char **argv) {
     start_native(0, 0x8000, 99, IE);
     run(200);
     ck("running", r16(0x10A) & 1, 1);
-    w16(0x14, 0x0010);
-    ck("the general control resets channel 0", r16(0x10A) & 1, 0);
+    w16(0x18, 0x0010);
+    ck("the general control (+0x18) resets channel 0", r16(0x10A) & 1, 0);
     a0 = card[0].acks;
     run(200);
     ck("... and nothing more moves", card[0].acks, a0);
@@ -381,9 +414,52 @@ int main(int argc, char **argv) {
     start_native(1, 0x8000, 99, IE);
     start_native(0, 0x9000, 0, IE);
     run(100);
-    w16(0x14, 0x0020);
+    w16(0x18, 0x0020);
     ck("D5 resets channel 1", r16(0x20A) & 1, 0);
     ck("... and not channel 0's", 1, 1);
+
+    printf("the general control register and the reset\n");
+    reset();
+    w32(0x100, 0x00001234); w32(0x104, 0x00000077);
+    w16(0x108, IE | WORD | ipl(6));
+    ck("TEST, BT and BR are stored (D15, D3..0)", (w16(0x18, 0x800F), r16(0x18)), 0x800F);
+    ck("the general control is not at +0x14", r16(0x14), 0);
+    ck("D4 and D5 read as zero (the reset clears itself)", (w16(0x18, 0x801F), r16(0x18)) & 0x30, 0);
+    ck("a reset sets BR and BT to their defaults (TEST is what was written)", r16(0x18), 0x8000);
+    ck("... clears the control register of its channel", r16(0x108), 0);
+    ck("... but not the address", r32(0x100), 0x1234);
+    ck("... or the count", r32(0x104), 0x77);
+    w32(0x200, 0x00005678);
+    w16(0x208, IE);
+    w16(0x18, 0x0001);
+    ck("a reset of channel 0 leaves channel 1's control", r16(0x208), IE);
+    w16(0x18, 0x0020);
+    ck("... and D5 resets channel 1's", r16(0x208), 0);
+    ck("... but not its address", r32(0x200), 0x5678);
+    card[0].want = 1; card[0].in = true;
+    start_native(0, 0x9300, 0, IE | ipl(5));
+    ck("done", wait_done(0), 1);
+    ck("the channel interrupts", t->irq, 0x10);
+    w16(0x18, 0x0010);
+    ck("a reset clears INT", (r16(0x10A) >> 1) & 1, 0);
+    ck("... and the interrupt line", t->irq, 0);
+    ck("... and the status register", r16(0x10A), 0);
+
+    printf("BLKSIZ: any block size is a longword unit for the memory\n");
+    reset();
+    beats.clear();
+    card[0].want = 16; card[0].in = true; card[0].next = 0x60;
+    start_native(0, 0x9400, 3, 0x0200);
+    ck("done", wait_done(0), 1);
+    { bool ok = true; for (int i = 0; i < 16; i++) ok &= mem[0x9400 + i] == 0x60 + i;
+      ck("sixteen bytes in order", ok, 1); }
+    ck("four longword beats (BLKSIZ 2)", beats.size() == 4 && beats[0] == 4, 1);
+    w16(0x108, 0x0600 | 0x4000);
+    ck("BLKSIZ and RERUN are stored", r16(0x108), 0x4600);
+    w16(0x108, 0x3800);
+    ck("the unimplemented bits (11, 12, 13) are not", r16(0x108), 0x0000);
+    w16(0x108, 0x0080);
+    ck("bit 7 is (the boot ROM tests it)", r16(0x108), 0x0080);
 
     printf("the interrupt line\n");
     reset();
