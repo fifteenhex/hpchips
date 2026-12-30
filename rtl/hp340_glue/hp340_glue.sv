@@ -16,6 +16,8 @@
 //   0x00420000-0x0042FFFF  the 8042 HP-HIL controller (`hil`)
 //   0x00470000-0x0047FFFF  the built-in HP-IB (`hpib`)
 //   0x00560000-0x0056FFFF  the internal display: ID ROM, registers (`tc`)
+//   0x00500000-0x0050FFFF  the 98620 DMA controller (`dma`; its registers
+//                          are 0x500000-0x50020F, UNVERIFIED: MAME)
 //   0x005B0000-0x005BFFFF  parity control (write), parity error (read)
 //   0x005F4000-0x005F7FFF  coprocessor control, 16 bytes repeated
 //   0x005F8000-0x005FBFFF  the MC6840 timer (`ptm`)
@@ -56,6 +58,7 @@ module hp340_glue #(
     output var logic        hpib,
     output var logic        ptm,
     output var logic        dca,
+    output var logic        dma,       // the 98620 DMA controller (0x500000)
     output var logic [7:0]  sc,        // the DIO select code (0-31, 132-255)
     output var logic        dio,       // ... and the address is a select code's
 
@@ -81,6 +84,7 @@ module hp340_glue #(
     wire in_hil    = lo24 && a[23:16] == 8'h42;
     wire in_hpib   = lo24 && a[23:16] == 8'h47;
     wire in_disp   = lo24 && a[23:16] == 8'h56;
+    wire in_dma    = lo24 && a[23:16] == 8'h50;
     wire in_parity = lo24 && a[23:16] == 8'h5B;
     wire in_cpctl  = lo24 && a[23:14] == 10'b0101_1111_01;   // 5F4000-5F7FFF
     wire in_ptm    = lo24 && a[23:14] == 10'b0101_1111_10;   // 5F8000-5FBFFF
@@ -104,6 +108,7 @@ module hp340_glue #(
     assign hil  = as && in_hil;
     assign hpib = as && in_hpib;
     assign ptm  = as && in_ptm;
+    assign dma  = as && in_dma;
     assign dca  = as && in_dio1 && a[20:16] == 5'd9;
 
     // ---- the glue's registers -------------------------------------------

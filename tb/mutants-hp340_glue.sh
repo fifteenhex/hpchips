@@ -47,6 +47,15 @@ s = s.replace("wire in_dio2   = a[31:29] == 3\x27b000 && a[28:24] != 5\x27d0;", 
 mutate "decode ignores as" $F '
 s = s.replace("assign hil  = as && in_hil;", "assign hil  = in_hil;")'
 
+mutate "DMA at 0x510000" $F '
+s = s.replace("wire in_dma    = lo24 && a[23:16] == 8\x27h50;", "wire in_dma    = lo24 && a[23:16] == 8\x27h51;")'
+mutate "DMA only its first 32 KiB" $F '
+s = s.replace("wire in_dma    = lo24 && a[23:16] == 8\x27h50;", "wire in_dma    = lo24 && a[23:15] == 9\x27h0A0;")'
+mutate "DMA also at 0x01500000" $F '
+s = s.replace("wire in_dma    = lo24 && a[23:16] == 8\x27h50;", "wire in_dma    = a[23:16] == 8\x27h50;")'
+mutate "DMA ignores as" $F '
+s = s.replace("assign dma  = as && in_dma;", "assign dma  = in_dma;")'
+
 # ---- the timer ----
 mutate "timeout one clock late" $F '
 s = s.replace("berr = as && !dtack && !ack && tmo == TW\x27(BUS_TIMEOUT);", "berr = as && !dtack && !ack && tmo == TW\x27(BUS_TIMEOUT) && as_q && tmo != 0 && first == 0 && 0;")'

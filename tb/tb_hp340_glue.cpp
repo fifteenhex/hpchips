@@ -99,6 +99,26 @@ int main(int argc, char **argv) {
     cksel("0xFF000000 is not the ROM", 0xFF000000, true, {0,0,0,0,0,0});
     t->as = 0; t->a = 0x00420000 >> 1; t->rw = 1; t->eval();
     ck("no cycle (as low): nothing selected", t->hil | t->tc | t->ptm | t->dca | t->hpib | t->rom, 0);
+    {
+        struct { const char *w; uint32_t a; bool rd; int want; } d[] = {
+            {"98620 DMA at 0x500000",           0x00500000, true,  1},
+            {"98620 DMA registers, channel 1",  0x00500200, false, 1},
+            {"98620 DMA block end",             0x0050FFFE, true,  1},
+            {"0x4F0000 is not the DMA",         0x004FFFFE, true,  0},
+            {"0x510000 is not the DMA",         0x00510000, true,  0},
+            {"0x01500000 is not the DMA",       0x01500000, true,  0},
+            {"0xFF500000 is RAM, not the DMA",  0xFF500000, true,  0},
+        };
+        for (auto &e : d) {
+            idle(); start(e.a, e.rd);
+            char b[120];
+            snprintf(b, sizeof b, "%s (%08x): dma = %d, nothing else", e.w, e.a, e.want);
+            ck(b, (t->dma << 1) | (t->rom | t->tc | t->hil | t->hpib | t->ptm | t->dca), e.want << 1);
+            idle();
+        }
+        t->as = 0; t->a = 0x00500000 >> 1; t->rw = 1; t->eval();
+        ck("no cycle (as low): the DMA is not selected", t->dma, 0);
+    }
 
     printf("select codes\n");
     idle(); start(0x00600000, true); ck("0x600000 is select code 0", t->sc, 0); ck("... a DIO address", t->dio, 1);
