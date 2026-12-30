@@ -13,7 +13,7 @@ The first machine is the **HP 9000/340** (Model 340 Service Manual,
 | 4    | the DIO registers of the RS-232 and HP-IB (`hp340_dca`, `hp340_hpib`) | done                                      |
 | 5    | the TMS9914A (retrochips), so the boot ROM's HP-IB test passes        | done (retrochips `tms9914a`; it passes)   |
 | 6    | C bridges (`rtlbridge/`) for qemu-apollo's hp9000-340                 | not started                               |
-| 7    | the 98620-style DMA controller at 0x500000                            | not started                               |
+| 7    | the 98620-style DMA controller at 0x500000 (`hp98620`)                | done, simulation (doc/hp98620.md)         |
 | 8    | the colour Topcat (98545/98543: four planes, the Nereid colour map)   | not started                               |
 | 9    | the 380/425 (DIO-II, the 68040, the 400's SGC and 8042 HIL)           | not started                               |
 

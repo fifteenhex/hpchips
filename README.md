@@ -24,10 +24,11 @@ from unverified facts (modelled behaviour no document confirms).
 | `hp340_dca`  | the built-in RS-232's DIO registers (98644: ID, interrupt control)              | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)       |
 | `hp340_hpib` | the built-in HP-IB's registers (TMS9914A's surround, parallel poll, KBD NMI)    | yes  | no   | no     | no     | [doc/hp340.md](doc/hp340.md)       |
 | `hp98265a`   | the 98265A SCSI card's DIO registers (ID, interrupts, WRAP, HCONF; the MB87030) | yes  | no   | no     | no     | [doc/hp98265a.md](doc/hp98265a.md) |
+| `hp98620`    | the 98620 DMA controller: two channels, a bus master, B and C registers         | yes  | no   | no     | no     | [doc/hp98620.md](doc/hp98620.md)   |
 
-Testbenches: glue 77 checks, topcat 92, hphil 52, dca 24, hpib 38;
-mutation suites, every mutant caught: glue 30, topcat 42, hphil 25, dca
-12, hpib 17. `tools/mkdisprom.py` makes the stand-in
+Testbenches: glue 85 checks, topcat 92, hphil 52, dca 24, hpib 38, hp98265a
+41, hp98620 111; mutation suites, every mutant caught: glue 34, topcat 42,
+hphil 25, dca 12, hpib 17, hp98265a 21, hp98620 55. `tools/mkdisprom.py` makes the stand-in
 display ID/font ROM (`rtl/topcat/hp98544_disprom.hex`).
 
 The smol68k machine that uses them is smol68k `docs/hp340.md` (branch
